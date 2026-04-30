@@ -1,0 +1,258 @@
+openapi: 3.0.0
+info:
+  title: Personal Task Tracker API
+  version: 1.0.0
+  description: F.CSM311 Бие даалт 13 — Task удирдах REST API (Node.js + Express + SQLite)
+servers:
+  - url: http://localhost:5000
+    description: Development server
+
+tags:
+  - name: Tasks
+    description: Даалгавар удирдах endpoint-үүд
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Server ажиллаж байна
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      summary: Бүх task жагсаалт (filter, search боломжтой)
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [todo, in-progress, done]
+        - in: query
+          name: priority
+          schema:
+            type: string
+            enum: [low, medium, high]
+        - in: query
+          name: label
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Title эсвэл description-д хайх
+      responses:
+        '200':
+          description: Task-уудын жагсаалт
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    post:
+      tags: [Tasks]
+      summary: Шинэ task үүсгэх
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '201':
+          description: Task амжилттай үүсгэгдлээ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Validation алдаа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/stats:
+    get:
+      tags: [Tasks]
+      summary: Dashboard статистик
+      responses:
+        '200':
+          description: Статистик мэдээлэл
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+
+  /api/tasks/{id}:
+    get:
+      tags: [Tasks]
+      summary: Нэг task авах
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Task олдлоо
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task олдсонгүй
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags: [Tasks]
+      summary: Task засах
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Task шинэчлэгдлээ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task олдсонгүй
+    delete:
+      tags: [Tasks]
+      summary: Task устгах
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Task устгагдлаа
+        '404':
+          description: Task олдсонгүй
+
+components:
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Лекцийн тэмдэглэл бичих
+        description:
+          type: string
+          example: Лекц 13-ийн агуулгыг бичих
+        status:
+          type: string
+          enum: [todo, in-progress, done]
+          example: todo
+        priority:
+          type: string
+          enum: [low, medium, high]
+          example: medium
+        due_date:
+          type: string
+          format: date
+          example: '2025-02-01'
+        label:
+          type: string
+          example: сургууль
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    TaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in-progress, done]
+          default: todo
+        priority:
+          type: string
+          enum: [low, medium, high]
+          default: medium
+        due_date:
+          type: string
+          format: date
+        label:
+          type: string
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in-progress, done]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        due_date:
+          type: string
+          format: date
+        label:
+          type: string
+
+    Stats:
+      type: object
+      properties:
+        total:
+          type: integer
+        done:
+          type: integer
+        inProgress:
+          type: integer
+        overdue:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Task олдсонгүй
